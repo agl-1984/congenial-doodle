@@ -15,7 +15,11 @@ if [ ! -d .venv ]; then
     fi
 fi
 
+comparison=${1:-}
 set -- 'faster-whisper==1.2.1' 'piper-tts==1.8.0' PySide6-Essentials sounddevice soxr
+if [ "$comparison" = "--compare" ]; then
+    set -- "$@" torch==2.10.0 torchaudio==2.10.0 "transformers<5" hydra-core sentencepiece onnx soundfile
+fi
 if [ -x .tools/bin/uv ]; then
     .tools/bin/uv pip install --python .venv/bin/python "$@"
 else
@@ -28,4 +32,7 @@ from algorithms import download_models
 
 download_models()
 '
+if [ "$comparison" = "--compare" ]; then
+    .venv/bin/python -c 'from algorithms import download_comparison_models; download_comparison_models()'
+fi
 echo 'Run source ./activate.sh from the playground directory.'

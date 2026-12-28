@@ -72,6 +72,18 @@ def download_models() -> None:
             hf_hub_download(repo, filename, local_dir=directory, force_download=True)
 
 
+def download_comparison_models():
+    from huggingface_hub import snapshot_download
+
+    for repo, revision, folder, patterns in (
+        ("mobiuslabsgmbh/faster-whisper-large-v3-turbo", "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
+         "turbo", ["*.json", "model.bin"]),
+        ("ai-sage/GigaAM-v4", "180301a192bb45bc2b2ca122e0d4aab24ffe7a96",
+         "gigaam", ["*.json", "*.model", "*.safetensors", "modeling_gigaam.py"]),
+    ):
+        snapshot_download(repo, revision=revision, local_dir=MODELS / folder, allow_patterns=patterns)
+
+
 def load_speech_models(
     asr_dir: str | Path = MODELS / "asr",
     voice: str | Path | None = None,
@@ -85,7 +97,7 @@ def load_speech_models(
         voice = DEFAULT_VOICES[language]
     voice_path = Path(voice)
     required = [
-        asr / name for name in ASR_FILES
+        asr / name for name in ASR_FILES if name != "vocabulary.txt" or not (asr / "vocabulary.json").is_file()
     ] + [voice_path, Path(f"{voice_path}.json")]
     missing = [str(path) for path in required if not path.is_file()]
     if missing:
@@ -105,9 +117,9 @@ def load_speech_models(
     return recognizer, synthesizer
 
 
-def transcribe(recognizer, source, language: str) -> tuple[str, float]:
+def transcribe(recognizer, source, language: str, beam_size: int = 1) -> tuple[str, float]:
     segments, info = recognizer.transcribe(
-        source, language=language, task="transcribe", beam_size=1,
+        source, language=language, task="transcribe", beam_size=beam_size,
         vad_filter=True, condition_on_previous_text=False,
     )
     text = " ".join(text for segment in segments if (text := segment.text.strip()))

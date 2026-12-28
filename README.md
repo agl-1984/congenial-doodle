@@ -111,13 +111,29 @@ last phrase and plays the remaining output before offering **Replay**.
 **Reset** clears the session. **Mute output** or `--mute` simulates playback
 at the same speed without opening a speaker device.
 
+Toggle **STT → TTS** during playback or while paused. With it off, the app
+plays the decoded mono input directly at 16 kHz and stops adding transcript
+text. Switching discards pending phrases and queued audio from the old mode
+and keeps the current input position. Start in direct mode with `--no-filter`.
+
 The waveforms show the last eight seconds. Input time tracks consumed audio.
 Output time starts with the first synthesized audio and includes playback gaps.
 The transcript appears as each phrase is recognized. Whisper processes chunks
-after roughly 360 ms of quiet or a low-energy cut near four seconds. This can
+after roughly 240 ms of quiet or a low-energy cut in the fourth second. Recognition and synthesis use separate workers while audio plays. A fallback cut can
 split words and introduce recognition errors. The queue indicator shows audio
 waiting for playback. The app uses the system default input and output devices.
 On Linux, install the system PortAudio library if sounddevice cannot load it.
+
+### Comparing live recognizers
+
+Run `./setup.sh --compare` to install Whisper large-v3-turbo and the pinned
+GigaAM-v4 RNN-T model and runtime alongside Whisper base. Select a model
+before Play or Replay. Reset lets you change models before the file ends.
+GigaAM keeps recognition state across 320 ms packets and uses 320 ms of
+future context. The app batches recognized words for Piper.
+The STT indicator compares worker processing time with input chunk duration.
+Amber means that chunk exceeded real time. Model loading, queueing, synthesis
+and sound-device latency are outside this measurement.
 
 ## Compare saved runs
 
